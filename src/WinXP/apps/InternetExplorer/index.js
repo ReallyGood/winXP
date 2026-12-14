@@ -1,8 +1,11 @@
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
 import styled from 'styled-components';
 
 import { WindowDropDowns, Google } from 'components';
 import dropDownData from './dropDownData';
+import BrowserContext from './context';
+import Page from './Page';
+import { parseAddress, formatAddress, searchAddress } from './address';
 import ie from 'assets/windowsIcons/ie-paper.png';
 import printer from 'assets/windowsIcons/17(32x32).png';
 import go from 'assets/windowsIcons/290.png';
@@ -22,43 +25,96 @@ import stop from 'assets/windowsIcons/stop.png';
 import windows from 'assets/windowsIcons/windows.png';
 import dropdown from 'assets/windowsIcons/dropdown.png';
 
-function InternetExplorer({ onClose }) {
-  const [state, setState] = useState({
-    route: 'main',
-    query: '',
+function InternetExplorer({ onClose, isFocus }) {
+  const { favorites = [] } = useContext(BrowserContext);
+  const [history, setHistory] = useState({
+    entries: [{ route: 'main' }],
+    index: 0,
   });
-  function onSearch(str) {
-    if (str.length) {
-      setState({
-        route: 'search',
-        query: str,
-      });
-    }
+  const [draft, setDraft] = useState(null);
+  const [reloads, setReloads] = useState(0);
+  const [status, setStatus] = useState('Done');
+  const current = history.entries[history.index];
+  const address = formatAddress(current);
+  const canGoBack = history.index > 0;
+  const canGoForward = history.index < history.entries.length - 1;
+
+  function show(entry) {
+    setDraft(null);
+    setStatus(entry.route === 'page' ? 'Opening page...' : 'Done');
+  }
+  function navigate(input) {
+    const entry = parseAddress(input);
+    if (formatAddress(entry) === address) return reload();
+    const entries = [...history.entries.slice(0, history.index + 1), entry];
+    setHistory({ entries, index: entries.length - 1 });
+    show(entry);
+  }
+  function step(delta) {
+    const index = history.index + delta;
+    if (!history.entries[index]) return;
+    setHistory({ ...history, index });
+    show(history.entries[index]);
+  }
+  function reload() {
+    setReloads(reloads + 1);
+    show(current);
   }
   function goMain() {
-    setState({
-      route: 'main',
-      query: '',
-    });
+    navigate('');
+  }
+  function onSearch(str) {
+    if (str.length) navigate(searchAddress(str));
+  }
+  function popOut() {
+    window.open(address, '_blank', 'noopener,noreferrer');
+  }
+  function onSubmit(e) {
+    e.preventDefault();
+    navigate(draft === null ? address : draft);
+  }
+  function isTrusted(url) {
+    return favorites.some(
+      favorite => new URL(favorite.url).origin === new URL(url).origin,
+    );
   }
   function onClickOptionItem(item) {
+    const chosen = favorites.find(favorite => favorite.title === item);
+    if (chosen) return navigate(chosen.url);
     switch (item) {
       case 'Close':
         onClose();
         break;
       case 'Home Page':
-      case 'Back':
         goMain();
+        break;
+      case 'Back':
+        step(-1);
+        break;
+      case 'Forward':
+        step(1);
+        break;
+      case 'Refresh':
+        reload();
         break;
       default:
     }
   }
+  const menus = favorites.length
+    ? {
+        ...dropDownData,
+        Favorites: [
+          ...dropDownData.Favorites,
+          ...favorites.map(({ title }) => ({ type: 'item', text: title })),
+        ],
+      }
+    : dropDownData;
   return (
     <Div>
       <section className="ie__toolbar">
         <div className="ie__options">
           <WindowDropDowns
-            items={dropDownData}
+            items={menus}
             onClickItem={onClickOptionItem}
             height={21}
           />
@@ -67,23 +123,26 @@ function InternetExplorer({ onClose }) {
       </section>
       <section className="ie__function_bar">
         <div
-          onClick={goMain}
-          className={`ie__function_bar__button${
-            state.route === 'main' ? '--disable' : ''
-          }`}
+          onClick={() => step(-1)}
+          className={`ie__function_bar__button${canGoBack ? '' : '--disable'}`}
         >
           <img className="ie__function_bar__icon" src={back} alt="" />
           <span className="ie__function_bar__text">Back</span>
           <div className="ie__function_bar__arrow" />
         </div>
-        <div className="ie__function_bar__button--disable">
+        <div
+          onClick={() => step(1)}
+          className={`ie__function_bar__button${
+            canGoForward ? '' : '--disable'
+          }`}
+        >
           <img className="ie__function_bar__icon" src={forward} alt="" />
           <div className="ie__function_bar__arrow" />
         </div>
         <div className="ie__function_bar__button">
           <img className="ie__function_bar__icon--margin-1" src={stop} alt="" />
         </div>
-        <div className="ie__function_bar__button">
+        <div className="ie__function_bar__button" onClick={reload}>
           <img
             className="ie__function_bar__icon--margin-1"
             src={refresh}
@@ -134,22 +193,23 @@ function InternetExplorer({ onClose }) {
       </section>
       <section className="ie__address_bar">
         <div className="ie__address_bar__title">Address</div>
-        <div className="ie__address_bar__content">
+        <form className="ie__address_bar__content" onSubmit={onSubmit}>
           <img src={ie} alt="ie" className="ie__address_bar__content__img" />
-          <div className="ie__address_bar__content__text">
-            {`https://www.google.com.tw${
-              state.route === 'search'
-                ? `/search?q=${encodeURIComponent(state.query)}`
-                : ''
-            }`}
-          </div>
+          <input
+            className="ie__address_bar__content__text"
+            aria-label="Address"
+            spellCheck={false}
+            value={draft === null ? address : draft}
+            onChange={e => setDraft(e.target.value)}
+            onFocus={e => e.target.select()}
+          />
           <img
             src={dropdown}
             alt="dropdown"
             className="ie__address_bar__content__img"
           />
-        </div>
-        <div className="ie__address_bar__go">
+        </form>
+        <div className="ie__address_bar__go" onClick={onSubmit}>
           <img className="ie__address_bar__go__img" src={go} alt="go" />
           <span className="ie__address_bar__go__text">Go</span>
         </div>
@@ -163,20 +223,51 @@ function InternetExplorer({ onClose }) {
           />
         </div>
       </section>
-      <div className="ie__content">
-        <div className="ie__content__inner">
-          <Google
-            route={state.route}
-            query={state.query}
-            onSearch={onSearch}
-            goMain={goMain}
-          />
+      {favorites.length > 0 && (
+        <section className="ie__favorites">
+          {favorites.map(({ title, url }) => (
+            <button type="button" key={url} onClick={() => navigate(url)}>
+              <img src={ie} alt="" />
+              {title}
+            </button>
+          ))}
+        </section>
+      )}
+      {current.route === 'page' && (
+        <div className="ie__notice">
+          Blank or refused? The page may block frames or need a sign-in.
+          <button type="button" onClick={popOut}>
+            Open in new tab
+          </button>
+          <button type="button" onClick={reload}>
+            Reload
+          </button>
         </div>
+      )}
+      <div className="ie__content">
+        {current.route === 'page' ? (
+          <Page
+            key={`${history.index}:${reloads}`}
+            url={current.url}
+            isFocus={isFocus}
+            trusted={isTrusted(current.url)}
+            onLoad={() => setStatus('Done')}
+          />
+        ) : (
+          <div className="ie__content__inner">
+            <Google
+              route={current.route}
+              query={current.query}
+              onSearch={onSearch}
+              goMain={goMain}
+            />
+          </div>
+        )}
       </div>
       <footer className="ie__footer">
         <div className="ie__footer__status">
           <img className="ie__footer__status__img" src={ie} alt="" />
-          <span className="ie__footer__status__text">Done</span>
+          <span className="ie__footer__status__text">{status}</span>
         </div>
         <div className="ie__footer__block" />
         <div className="ie__footer__block" />
@@ -349,10 +440,12 @@ const Div = styled.div`
     }
     &__text {
       position: absolute;
-      white-space: nowrap;
       left: 16px;
-      right: 17px;
-      overflow: hidden;
+      width: calc(100% - 33px);
+      border: 0;
+      outline: 0;
+      padding: 0;
+      font: inherit;
     }
   }
   .ie__address_bar__go {
@@ -389,6 +482,44 @@ const Div = styled.div`
     width: 1px;
     background-color: rgba(0, 0, 0, 0.1);
     box-shadow: 1px 0 rgba(255, 255, 255, 0.7);
+  }
+  .ie__favorites,
+  .ie__notice {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 11px;
+    padding: 2px 6px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.15);
+    button {
+      font: inherit;
+    }
+  }
+  .ie__favorites {
+    button {
+      display: flex;
+      align-items: center;
+      border: 1px solid transparent;
+      border-radius: 3px;
+      background: none;
+      padding: 1px 5px;
+      &:hover {
+        border-color: rgba(0, 0, 0, 0.2);
+      }
+    }
+    img {
+      width: 14px;
+      height: 14px;
+      margin-right: 3px;
+    }
+  }
+  .ie__notice {
+    background: #ffffe1;
+    button {
+      margin-left: 6px;
+    }
   }
   .ie__content {
     flex: 1;

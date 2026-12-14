@@ -37,6 +37,7 @@ import { defaultIconState, defaultAppState, appSettings } from './apps';
 import Modal from './Modal';
 import Footer from './Footer';
 import Windows from './Windows';
+import BrowserContext from './apps/InternetExplorer/context';
 import Icons from './Icons';
 import ContextMenu from 'components/ContextMenu';
 import { contextMenuData } from 'components/ContextMenu/utils';
@@ -247,7 +248,9 @@ const reducer = (state, action = { type: '' }) => {
   }
 };
 
-function WinXP({ startWithEmptyDesktop = false }) {
+const noBrowserSettings = {};
+
+function WinXP({ startWithEmptyDesktop = false, browser = noBrowserSettings }) {
   const [state, dispatch] = useReducer(
     reducer,
     startWithEmptyDesktop
@@ -263,11 +266,17 @@ function WinXP({ startWithEmptyDesktop = false }) {
     const { wait } = state.displayProperties.screenSaver;
     clearTimeout(screenSaverTimeoutid.current);
     if (state.displayProperties.screenSaver.value !== '(None)') {
-      const id = setTimeout(() => {
+      const onIdle = () => {
+        // Input inside a frame is invisible to us, so a focused one is in use.
+        const active = document.activeElement;
+        if (active && active.tagName === 'IFRAME') {
+          screenSaverTimeoutid.current = setTimeout(onIdle, wait * 1000 * 60);
+          return;
+        }
         setIsScreenSaverActive(true);
         ref.current && ref.current.focus();
-      }, wait * 1000 * 60);
-      screenSaverTimeoutid.current = id;
+      };
+      screenSaverTimeoutid.current = setTimeout(onIdle, wait * 1000 * 60);
     }
   }, [state.displayProperties.screenSaver]);
 
@@ -451,14 +460,16 @@ function WinXP({ startWithEmptyDesktop = false }) {
       />
       <DashedBox startPos={state.selecting} mouse={mouse} />
       <Context.Provider value={{ state, dispatch }}>
-        <Windows
-          apps={state.apps}
-          onMouseDown={onFocusApp}
-          onClose={onCloseApp}
-          onMinimize={onMinimizeWindow}
-          onMaximize={onMaximizeWindow}
-          focusedAppId={focusedAppId}
-        />
+        <BrowserContext.Provider value={browser}>
+          <Windows
+            apps={state.apps}
+            onMouseDown={onFocusApp}
+            onClose={onCloseApp}
+            onMinimize={onMinimizeWindow}
+            onMaximize={onMaximizeWindow}
+            focusedAppId={focusedAppId}
+          />
+        </BrowserContext.Provider>
       </Context.Provider>
       <Footer
         apps={state.apps}
