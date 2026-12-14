@@ -12,4 +12,6 @@ The desktop reducer lives in src/WinXP/index.js, window chrome in src/WinXP/Wind
 
 Use yarn.lock for reproducible installs. Check the production build and exercise affected desktop interactions. Keep dependency migrations separate from behavioral changes so regressions in focus, minimize, restore, and resizing can be isolated.
 
-Push reusable changes to the fork at coherent, verified checkpoints and contribute focused review branches to ReallyGood/winXP. Keep private product commits on their own remote.
+Use RonnyO/winXP's winxp-2026 as the platform integration branch. Branch platform features from it and integrate verified changes there at coherent checkpoints. Push the integration branch to the fork and mirror the same commit to ReallyGood/winXP. XProductivity can consume these commits while upstream reviews are open.
+
+For each PR into upstream dev, create a focused branch from upstream/dev and cherry-pick only the relevant platform commits. Keep dependent changes together or explicitly stack their PRs. Merge upstream/dev forward into winxp-2026 periodically and preserve published history. Keep private product commits on their own remote.
