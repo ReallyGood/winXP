@@ -8,7 +8,6 @@ import React, {
 } from 'react';
 import styled, { keyframes } from 'styled-components';
 import useMouse from 'react-use/lib/useMouse';
-import ga from 'react-ga';
 
 import { getLocalStorage, setLocalStorage, throttledFunc } from './utils';
 import {
@@ -72,10 +71,6 @@ const initState = {
   },
 };
 const reducer = (state, action = { type: '' }) => {
-  ga.event({
-    category: 'XP interaction',
-    action: action.type,
-  });
   switch (action.type) {
     case ADD_APP:
       const { customAppSettings } = action.payload;
