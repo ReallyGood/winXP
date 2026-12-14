@@ -67,6 +67,7 @@ function InternetExplorer({ onClose, isFocus }) {
     if (str.length) navigate(searchAddress(str));
   }
   function popOut() {
+    if (current.route !== 'page') return;
     window.open(address, '_blank', 'noopener,noreferrer');
   }
   function onSubmit(e) {
@@ -96,6 +97,9 @@ function InternetExplorer({ onClose, isFocus }) {
         break;
       case 'Refresh':
         reload();
+        break;
+      case 'Open in New Tab':
+        popOut();
         break;
       default:
     }
@@ -232,17 +236,6 @@ function InternetExplorer({ onClose, isFocus }) {
             </button>
           ))}
         </section>
-      )}
-      {current.route === 'page' && (
-        <div className="ie__notice">
-          Blank or refused? The page may block frames or need a sign-in.
-          <button type="button" onClick={popOut}>
-            Open in new tab
-          </button>
-          <button type="button" onClick={reload}>
-            Reload
-          </button>
-        </div>
       )}
       <div className="ie__content">
         {current.route === 'page' ? (
@@ -483,8 +476,7 @@ const Div = styled.div`
     background-color: rgba(0, 0, 0, 0.1);
     box-shadow: 1px 0 rgba(255, 255, 255, 0.7);
   }
-  .ie__favorites,
-  .ie__notice {
+  .ie__favorites {
     display: flex;
     align-items: center;
     flex-shrink: 0;
@@ -513,12 +505,6 @@ const Div = styled.div`
       width: 14px;
       height: 14px;
       margin-right: 3px;
-    }
-  }
-  .ie__notice {
-    background: #ffffe1;
-    button {
-      margin-left: 6px;
     }
   }
   .ie__content {

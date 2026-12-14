@@ -281,6 +281,10 @@ const View = [
     hotkey: 'F5',
   },
   {
+    type: 'item',
+    text: 'Open in New Tab',
+  },
+  {
     type: 'separator',
   },
   {
