@@ -247,8 +247,13 @@ const reducer = (state, action = { type: '' }) => {
   }
 };
 
-function WinXP() {
-  const [state, dispatch] = useReducer(reducer, initState);
+function WinXP({ startWithEmptyDesktop = false }) {
+  const [state, dispatch] = useReducer(
+    reducer,
+    startWithEmptyDesktop
+      ? { ...initState, apps: [], nextAppID: 0, nextZIndex: 0 }
+      : initState,
+  );
 
   const [isScreenSaverActive, setIsScreenSaverActive] = useState(false);
 
