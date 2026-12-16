@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import styled, { keyframes } from 'styled-components';
 import useMouse from 'react-use/lib/useMouse';
+import useTitlebarInset from 'hooks/useTitlebarInset';
 
 import { getLocalStorage, setLocalStorage, throttledFunc } from './utils';
 import {
@@ -304,6 +305,7 @@ function WinXP({ startWithEmptyDesktop = false, browser = noBrowserSettings }) {
 
   const ref = useRef(null);
   const mouse = useMouse(ref);
+  const titlebarInset = useTitlebarInset();
   const focusedAppId = getFocusedAppId();
   const onFocusApp = useCallback(id => {
     dispatch({ type: FOCUS_APP, payload: id });
@@ -448,7 +450,9 @@ function WinXP({ startWithEmptyDesktop = false, browser = noBrowserSettings }) {
       state={state.powerState}
       tabIndex={0}
     >
+      <TitlebarDragRegion />
       <Icons
+        key={titlebarInset} // re-measure icons when they move
         icons={state.icons}
         onMouseDown={onMouseDownIcon}
         onDoubleClick={onDoubleClickIcon}
@@ -521,6 +525,17 @@ const animation = {
   [POWER_STATE.TURN_OFF]: powerOffAnimation,
   [POWER_STATE.LOG_OFF]: powerOffAnimation,
 };
+
+// Lets an installed app window be moved while its title bar is hidden.
+const TitlebarDragRegion = styled.div`
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(titlebar-area-height, 0px);
+  -webkit-app-region: drag;
+  app-region: drag;
+`;
 
 const Container = styled.div`
   @import url('https://fonts.googleapis.com/css?family=Noto+Sans');

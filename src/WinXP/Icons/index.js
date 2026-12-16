@@ -89,7 +89,7 @@ function Icon({
 
 const IconsContainer = styled.div`
   position: absolute;
-  margin-top: 40px;
+  margin-top: calc(40px + env(titlebar-area-height, 0px));
   margin-left: 40px;
 `;
 

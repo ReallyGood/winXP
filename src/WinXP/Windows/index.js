@@ -1,5 +1,6 @@
 import React, { useRef, memo } from 'react';
 import useWindowSize from 'react-use/lib/useWindowSize';
+import useTitlebarInset from 'hooks/useTitlebarInset';
 import styled from 'styled-components';
 
 import { useElementResize } from 'hooks';
@@ -67,12 +68,16 @@ const Window = memo(function({
   const dragRef = useRef(null);
   const ref = useRef(null);
   const { width: windowWidth, height: windowHeight } = useWindowSize();
+  const titlebarInset = useTitlebarInset();
   const { offset, size } = useElementResize(ref, {
     dragRef,
-    defaultOffset,
+    defaultOffset: {
+      ...defaultOffset,
+      y: Math.max(defaultOffset.y, titlebarInset),
+    },
     defaultSize,
     boundary: {
-      top: 1,
+      top: titlebarInset + 1,
       right: windowWidth - 1,
       bottom: windowHeight - 31,
       left: 1,
@@ -83,9 +88,9 @@ const Window = memo(function({
   let width, height, x, y;
   if (maximized) {
     width = windowWidth + 6;
-    height = windowHeight - 24;
+    height = windowHeight - titlebarInset - 24;
     x = -3;
-    y = -3;
+    y = titlebarInset - 3;
   } else {
     width = size.width;
     height = size.height;
