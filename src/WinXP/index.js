@@ -250,8 +250,15 @@ const reducer = (state, action = { type: '' }) => {
 };
 
 const noBrowserSettings = {};
+const noLaunchers = {};
 
-function WinXP({ startWithEmptyDesktop = false, browser = noBrowserSettings }) {
+// `launchers` maps an app name from appSettings to `openBuiltIn => void`, so a
+// downstream product can try something else before opening the built-in app.
+function WinXP({
+  startWithEmptyDesktop = false,
+  browser = noBrowserSettings,
+  launchers = noLaunchers,
+}) {
   const [state, dispatch] = useReducer(
     reducer,
     startWithEmptyDesktop
@@ -346,10 +353,16 @@ function WinXP({ startWithEmptyDesktop = false, browser = noBrowserSettings }) {
     dispatch({ type: FOCUS_ICON, payload: id });
   }
   function onDoubleClickIcon(component) {
-    const appSetting = Object.values(appSettings).find(
-      setting => setting.component === component,
+    const name = Object.keys(appSettings).find(
+      key => appSettings[key].component === component,
     );
-    dispatch({ type: ADD_APP, payload: appSetting });
+    launchApp(name);
+  }
+  function launchApp(name) {
+    const openBuiltIn = () =>
+      dispatch({ type: ADD_APP, payload: appSettings[name] });
+    if (launchers[name]) launchers[name](openBuiltIn);
+    else openBuiltIn();
   }
   function getFocusedAppId() {
     if (state.focusing !== FOCUSING.WINDOW) return -1;
@@ -370,8 +383,7 @@ function WinXP({ startWithEmptyDesktop = false, browser = noBrowserSettings }) {
       dispatch({ type: ADD_APP, payload: appSettings['My Computer'] });
     else if (o === 'Notepad')
       dispatch({ type: ADD_APP, payload: appSettings.Notepad });
-    else if (o === 'Winamp')
-      dispatch({ type: ADD_APP, payload: appSettings.Winamp });
+    else if (o === 'Winamp') launchApp('Winamp');
     else if (o === 'Paint')
       dispatch({ type: ADD_APP, payload: appSettings.Paint });
     else if (o === 'Log Off')
